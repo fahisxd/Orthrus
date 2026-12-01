@@ -8,18 +8,10 @@ from dotenv import load_dotenv
 #test #2
 app = FastAPI()
 
-load_dotenv()
-
-DATABASE_URL = os.getenv("DATABASE_URL")
-
-with open("keys.json", "r") as f:
-    database = json.load(f)
 
 class KeyCreation(BaseModel):
     user_id: str
 
-class Keyreturn(BaseModel):
-    user_id: str
 
 
 
