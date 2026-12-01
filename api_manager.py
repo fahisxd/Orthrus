@@ -108,16 +108,18 @@ def create_new_key(user_id: str, expiry: str, permitted_models: list, passphrase
         }
 
 
-test = create_new_key(
-    user_id="1",
-    expiry=None,
-    permitted_models=["nemo", "min"],
-    passphrase=None,
-    request_per_minute=60,
-    cap=100
-)
 
-print(json.dumps(test, indent=4))
+
+# test = create_new_key(
+#     user_id="1",
+#     expiry=None,
+#     permitted_models=["nemo", "min"],
+#     passphrase=None,
+#     request_per_minute=60,
+#     cap=100
+# )
+
+# print(json.dumps(test, indent=4))
 
 # print(get_key_details("1","api_key_1" ))
 # print(get_user_status("1"))
