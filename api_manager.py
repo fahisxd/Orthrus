@@ -116,9 +116,28 @@ def create_new_key(user_id: str, expiry: str, permitted_models: list, passphrase
 
 
 
-def api_key_data_service(action: str,user_id: str,api_key_id: str | None = None,data: dict | None = None):
+def _merge_server_data(existing: dict, updates: dict) -> dict:
+    merged = deepcopy(existing)
+    for key, value in updates.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _merge_server_data(merged[key], value)
+        else:
+            merged[key] = deepcopy(value)
+    return merged
+
+
+def api_key_data_service(
+    action: str,
+    user_id: str,
+    api_key_id: str | None = None,
+    data: dict | None = None
+):
+    if action not in {"add", "retrieve", "update"}:
+        raise ValueError("action must be 'add', 'retrieve', or 'update'")
     if not isinstance(user_id, str) or not user_id:
         raise ValueError("user_id must be a non-empty string")
+    if api_key_id is not None and (not isinstance(api_key_id, str) or not api_key_id):
+        raise ValueError("api_key_id must be a non-empty string")
 
     if action == "retrieve":
         if user_id not in database_server_data:
@@ -129,8 +148,6 @@ def api_key_data_service(action: str,user_id: str,api_key_id: str | None = None,
                 "status": "found",
                 "api_key_data": deepcopy(database_server_data[user_id])
             }
-        if not isinstance(api_key_id, str) or not api_key_id:
-            raise ValueError("api_key_id must be a non-empty string")
         if api_key_id not in database_server_data[user_id]:
             return {
                 "user_id": user_id,
@@ -144,8 +161,8 @@ def api_key_data_service(action: str,user_id: str,api_key_id: str | None = None,
             "api_key_data": deepcopy(database_server_data[user_id][api_key_id])
         }
 
-    if not isinstance(api_key_id, str) or not api_key_id:
-        raise ValueError("api_key_id must be a non-empty string for add and update actions")
+    if api_key_id is None:
+        raise ValueError("api_key_id is required for add and update actions")
     if not isinstance(data, dict):
         raise ValueError("data must be a dictionary for add and update actions")
 
@@ -174,7 +191,10 @@ def api_key_data_service(action: str,user_id: str,api_key_id: str | None = None,
                 "status": "not found"
             }
         updated_server_data = deepcopy(database_server_data)
-        updated_server_data[user_id][api_key_id].update(data)
+        updated_server_data[user_id][api_key_id] = _merge_server_data(
+            updated_server_data[user_id][api_key_id],
+            data
+        )
         status = "updated"
 
     with open(API_KEY_SERVER_DATA_PATH, "w") as f:
@@ -189,6 +209,47 @@ def api_key_data_service(action: str,user_id: str,api_key_id: str | None = None,
         "api_key_data": deepcopy(database_server_data[user_id][api_key_id])
     }
 
+if __name__ == "__main__":
+    user_id = "ml_test"
+    key_id = "1"
+
+    # Create test profile
+    print("Create:", api_key_data_service(
+        "add", user_id, key_id, {
+            "usual_model": "nemo",
+            "usual_RPM": 6,
+            "ml_focused": {
+                "request_count_all_time": 1000,
+                "request_today": 100,
+                "request_monthly": 500,
+                "request_yesterday": 50
+            }
+        }
+    ))
+
+    # Update a single nested parameter
+    print("Update:", api_key_data_service(
+        "update", user_id, key_id, {
+            "ml_focused": {
+                "request_today": 101
+            }
+        }
+    ))
+
+    # Verify stored data
+    result = api_key_data_service(
+        "retrieve", user_id, key_id
+    )
+
+    ml = result["api_key_data"]["ml_focused"]
+
+    assert ml["request_today"] == 101
+    assert ml["request_count_all_time"] == 1000
+    assert ml["request_monthly"] == 500
+    assert ml["request_yesterday"] == 50
+    assert result["api_key_data"]["usual_RPM"] == 6
+
+    print("PASS: Nested merge successful")
 # print("Create: " , api_key_data_service("add", "99", "1", {
 #     "usual_ip": "192.0.2.1",
 #     "secondary_ip": "192.0.2.2",
@@ -203,25 +264,25 @@ def api_key_data_service(action: str,user_id: str,api_key_id: str | None = None,
 #     "usual_RPM": 12,
 #     "last_unknown_model": "ollama"
 # }))
-if __name__ == "__main__":
-    tests = [
-        ("Second key", ("add", "99", "2", {
-            "usual_model": "ministral",
-            "usual_RPM": 30
-        })),
-        ("All profiles", ("retrieve", "99")),
-        ("Duplicate key", ("add", "99", "1", {})),
-        ("Unknown user", ("retrieve", "999")),
-        ("Unknown key", ("retrieve", "99", "999")),
-        ("Missing key update", ("update", "99", "999", {})),
-        ("Invalid action", ("banana", "99", "1", {}))
-    ]
+# if __name__ == "__main__":
+#     tests = [
+#         ("Second key", ("add", "99", "2", {
+#             "usual_model": "ministral",
+#             "usual_RPM": 30
+#         })),
+#         ("All profiles", ("retrieve", "99")),
+#         ("Duplicate key", ("add", "99", "1", {})),
+#         ("Unknown user", ("retrieve", "999")),
+#         ("Unknown key", ("retrieve", "99", "999")),
+#         ("Missing key update", ("update", "99", "999", {})),
+#         ("Invalid action", ("banana", "99", "1", {}))
+#     ]
 
-    for name, args in tests:
-        try:
-            print(f"{name}: {api_key_data_service(*args)}")
-        except ValueError as e:
-            print(f"{name}: {e}")
+#     for name, args in tests:
+#         try:
+#             print(f"{name}: {api_key_data_service(*args)}")
+#         except ValueError as e:
+#             print(f"{name}: {e}")
 
 
 # test = create_new_key(
