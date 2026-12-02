@@ -6,7 +6,7 @@ import json
 from pydantic import BaseModel, Field
 import random
 import string
-from api_manager import get_user_status, get_key_details, api_key_data_service
+from api_manager import get_user_status, get_key_details, api_key_data_service, create_new_key
 
 #--------------------------------------------------------------------------------------------------------------------------------#
 #--------------------------------------------------initialization------------------------------------------------------------------------------------#
@@ -33,10 +33,13 @@ class KeyCreation(BaseModel):
 @app.post("/key/new")
 async def create_key(data : KeyCreation):
     user_status = get_user_status(data.user_id)
-    print(user_status)
     if user_status["status"] == "not found":
         raise HTTPException(404, "User not found")
-    return {"status": "created"}
+    create_key_response = create_new_key(data.user_id,data.expiry,data.permitted_models,data.passphrase,data.request_per_minute,data.cap)
+
+    if create_key_response["status"] == "not found":
+        raise HTTPException(404, "User not found")
+    return {"status": "created", "api_key": create_key_response["api_key"]}
 
 
 
