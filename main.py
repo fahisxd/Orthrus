@@ -6,7 +6,7 @@ import json
 from pydantic import BaseModel
 import random
 import string
-from api_manager import get_user_status, get_key_details, api_key_server_data
+from api_manager import get_user_status, get_key_details, api_key_data_service
 
 #--------------------------------------------------------------------------------------------------------------------------------#
 #--------------------------------------------------initialization------------------------------------------------------------------------------------#
