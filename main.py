@@ -3,7 +3,7 @@
 #--------------------------------------------------------------------------------------------------------------------------------#
 from fastapi import FastAPI, HTTPException, Query
 import json
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import random
 import string
 from api_manager import get_user_status, get_key_details, api_key_data_service
@@ -17,6 +17,12 @@ app = FastAPI()
 
 class KeyCreation(BaseModel):
     user_id: str
+    expiry: str | None = None
+    permitted_models: list[str] | None = None
+    passphrase: str | None = None
+    request_per_minute: int | None = Field(default=None, gt=0)
+    cap: int | None = Field(default=None, ge=0)
+
 
 
 #--------------------------------------------------------------------------------------------------------------------------------#
@@ -26,6 +32,10 @@ class KeyCreation(BaseModel):
 
 @app.post("/key/new")
 async def create_key(data : KeyCreation):
+    user_status = get_user_status(data.user_id)
+    print(user_status)
+    if user_status["status"] == "not found":
+        raise HTTPException(404, "User not found")
     return {"status": "created"}
 
 
