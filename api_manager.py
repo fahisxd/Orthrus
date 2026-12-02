@@ -209,47 +209,63 @@ def api_key_data_service(
         "api_key_data": deepcopy(database_server_data[user_id][api_key_id])
     }
 
-if __name__ == "__main__":
-    user_id = "ml_test"
-    key_id = "1"
 
-    # Create test profile
-    print("Create:", api_key_data_service(
-        "add", user_id, key_id, {
-            "usual_model": "nemo",
-            "usual_RPM": 6,
-            "ml_focused": {
-                "request_count_all_time": 1000,
-                "request_today": 100,
-                "request_monthly": 500,
-                "request_yesterday": 50
-            }
-        }
-    ))
+#--------------------------------------------------------------------------------------------------------------------------------#
+#--------------------------------------------developer message------------------------------------------------------------#
+#--------------------------------------------------------------------------------------------------------------------------------#
 
-    # Update a single nested parameter
-    print("Update:", api_key_data_service(
-        "update", user_id, key_id, {
-            "ml_focused": {
-                "request_today": 101
-            }
-        }
-    ))
+#This manager is build for only sole purpose to imitate a database service so i could save time,
+#so build your own database manager with the same tables contents above or check the installation
+#guide
 
-    # Verify stored data
-    result = api_key_data_service(
-        "retrieve", user_id, key_id
-    )
+#This manager is most probably vulnerable to race conditions as its json based.
 
-    ml = result["api_key_data"]["ml_focused"]
+#--------------------------------------------------------------------------------------------------------------------------------#
+#----------------------------------------------------Tests--------------------------------------------------------#
+#--------------------------------------------------------------------------------------------------------------------------------#
 
-    assert ml["request_today"] == 101
-    assert ml["request_count_all_time"] == 1000
-    assert ml["request_monthly"] == 500
-    assert ml["request_yesterday"] == 50
-    assert result["api_key_data"]["usual_RPM"] == 6
 
-    print("PASS: Nested merge successful")
+# if __name__ == "__main__":
+#     user_id = "ml_test"
+#     key_id = "1"
+
+#     # Create test profile
+#     print("Create:", api_key_data_service(
+#         "add", user_id, key_id, {
+#             "usual_model": "nemo",
+#             "usual_RPM": 6,
+#             "ml_focused": {
+#                 "request_count_all_time": 1000,
+#                 "request_today": 100,
+#                 "request_monthly": 500,
+#                 "request_yesterday": 50
+#             }
+#         }
+#     ))
+
+#     # Update a single nested parameter
+#     print("Update:", api_key_data_service(
+#         "update", user_id, key_id, {
+#             "ml_focused": {
+#                 "request_today": 101
+#             }
+#         }
+#     ))
+
+#     # Verify stored data
+#     result = api_key_data_service(
+#         "retrieve", user_id, key_id
+#     )
+
+#     ml = result["api_key_data"]["ml_focused"]
+
+#     assert ml["request_today"] == 101
+#     assert ml["request_count_all_time"] == 1000
+#     assert ml["request_monthly"] == 500
+#     assert ml["request_yesterday"] == 50
+#     assert result["api_key_data"]["usual_RPM"] == 6
+
+#     print("PASS: Nested merge successful")
 # print("Create: " , api_key_data_service("add", "99", "1", {
 #     "usual_ip": "192.0.2.1",
 #     "secondary_ip": "192.0.2.2",
