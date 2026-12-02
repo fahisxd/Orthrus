@@ -7,6 +7,7 @@
 #------------------------------------------------------------------------------------------------------#
 
 import json
+from copy import deepcopy
 from datetime import datetime, timezone
 import random
 import string
@@ -21,6 +22,11 @@ with open("temp_database/user.json", "r") as f:
 
 with open("temp_database/api_keys.json", "r") as f:
     database_keys = json.load(f)
+
+API_KEY_SERVER_DATA_PATH = "temp_database/apikey_server_data.json"
+with open(API_KEY_SERVER_DATA_PATH, "r") as f:
+    database_server_data = json.load(f)
+
 
 #------------------------------------------------------------------------------------------------------#
 #----------------------------------------main functions------------------------------------------------#
@@ -108,6 +114,114 @@ def create_new_key(user_id: str, expiry: str, permitted_models: list, passphrase
         }
 
 
+
+
+def api_key_data_service(action: str,user_id: str,api_key_id: str | None = None,data: dict | None = None):
+    if not isinstance(user_id, str) or not user_id:
+        raise ValueError("user_id must be a non-empty string")
+
+    if action == "retrieve":
+        if user_id not in database_server_data:
+            return {"user_id": user_id, "status": "not found"}
+        if api_key_id is None:
+            return {
+                "user_id": user_id,
+                "status": "found",
+                "api_key_data": deepcopy(database_server_data[user_id])
+            }
+        if not isinstance(api_key_id, str) or not api_key_id:
+            raise ValueError("api_key_id must be a non-empty string")
+        if api_key_id not in database_server_data[user_id]:
+            return {
+                "user_id": user_id,
+                "api_key_id": api_key_id,
+                "status": "not found"
+            }
+        return {
+            "user_id": user_id,
+            "api_key_id": api_key_id,
+            "status": "found",
+            "api_key_data": deepcopy(database_server_data[user_id][api_key_id])
+        }
+
+    if not isinstance(api_key_id, str) or not api_key_id:
+        raise ValueError("api_key_id must be a non-empty string for add and update actions")
+    if not isinstance(data, dict):
+        raise ValueError("data must be a dictionary for add and update actions")
+
+    data = deepcopy(data)
+    for identifier, value in (("user_id", user_id), ("api_key_id", api_key_id)):
+        if identifier in data:
+            if data[identifier] != value:
+                raise ValueError(f"{identifier} cannot be changed")
+            data.pop(identifier)
+
+    if action == "add":
+        if api_key_id in database_server_data.get(user_id, {}):
+            return {
+                "user_id": user_id,
+                "api_key_id": api_key_id,
+                "status": "already exists"
+            }
+        updated_server_data = deepcopy(database_server_data)
+        updated_server_data.setdefault(user_id, {})[api_key_id] = data
+        status = "created"
+    else:
+        if api_key_id not in database_server_data.get(user_id, {}):
+            return {
+                "user_id": user_id,
+                "api_key_id": api_key_id,
+                "status": "not found"
+            }
+        updated_server_data = deepcopy(database_server_data)
+        updated_server_data[user_id][api_key_id].update(data)
+        status = "updated"
+
+    with open(API_KEY_SERVER_DATA_PATH, "w") as f:
+        json.dump(updated_server_data, f, indent=4)
+
+    database_server_data.clear()
+    database_server_data.update(updated_server_data)
+    return {
+        "user_id": user_id,
+        "api_key_id": api_key_id,
+        "status": status,
+        "api_key_data": deepcopy(database_server_data[user_id][api_key_id])
+    }
+
+# print("Create: " , api_key_data_service("add", "99", "1", {
+#     "usual_ip": "192.0.2.1",
+#     "secondary_ip": "192.0.2.2",
+#     "last_unknown_ip": None,
+#     "usual_model": "nemo",
+#     "secondary_model": "ministral",
+#     "last_unknown_model": None,
+#     "usual_RPM": 6
+# }))
+# print(api_key_data_service("retrieve", "99", "1"))
+# print(api_key_data_service("update", "99", "1", {
+#     "usual_RPM": 12,
+#     "last_unknown_model": "ollama"
+# }))
+if __name__ == "__main__":
+    tests = [
+        ("Second key", ("add", "99", "2", {
+            "usual_model": "ministral",
+            "usual_RPM": 30
+        })),
+        ("All profiles", ("retrieve", "99")),
+        ("Duplicate key", ("add", "99", "1", {})),
+        ("Unknown user", ("retrieve", "999")),
+        ("Unknown key", ("retrieve", "99", "999")),
+        ("Missing key update", ("update", "99", "999", {})),
+        ("Invalid action", ("banana", "99", "1", {}))
+    ]
+
+    for name, args in tests:
+        try:
+            print(f"{name}: {api_key_data_service(*args)}")
+        except ValueError as e:
+            print(f"{name}: {e}")
 
 
 # test = create_new_key(

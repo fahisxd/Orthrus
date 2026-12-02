@@ -1,0 +1,28 @@
+{
+    "1": {
+        "1": {
+            "usual_ip": "1.1.1.1",
+            "secondary_ip": "1.1.1.2",
+            "last_unknown_ip": "1.1.1.4",
+            "usual_model": "nemo",
+            "secondary_model": "ministral",
+            "last_unknown_model": "ollama",
+            "usual_RPM": 6
+        }
+    },
+    "99": {
+        "1": {
+            "usual_ip": "192.0.2.1",
+            "secondary_ip": "192.0.2.2",
+            "last_unknown_ip": null,
+            "usual_model": "nemo",
+            "secondary_model": "ministral",
+            "last_unknown_model": "ollama",
+            "usual_RPM": 12
+        },
+        "2": {
+            "usual_model": "ministral",
+            "usual_RPM": 30
+        }
+    }
+}
